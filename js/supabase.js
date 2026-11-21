@@ -18,9 +18,9 @@ console.log("BEYOND THE WALLS: Supabase inicializado correctamente");
 async function probarConexion() {
 
     const { data, error } = await supabaseClient
-        .from("titanes")
-        .select("*")
-        .limit(5);
+    .from("titanes")
+    .select("*")
+    .limit(5);
 
     if (error) {
         console.error("ERROR DE SUPABASE:", error.message);
