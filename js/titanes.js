@@ -1,5 +1,7 @@
+
 // ============================================
-// TITAN ARCHIVES - SECCIÓN DE TITANES
+// TITAN ARCHIVES - ARCHIVO DE LOS NUEVE TITANES
+// Datos cargados desde Supabase
 // ============================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -8,112 +10,104 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!contenedor) return;
 
+    let titanes = [];
+
+    // Evitar que los datos de la tabla rompan el HTML
+    function escaparHTML(valor) {
+        return String(valor ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Buscar una columna por su nombre, sin importar
+    // mayúsculas, tildes o pequeñas variaciones.
+    function obtenerCampo(registro, nombre) {
+        const claveBuscada = nombre
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+
+        const clave = Object.keys(registro).find(k =>
+            k.toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "") === claveBuscada
+        );
+
+        return clave ? registro[clave] : "";
+    }
+
+    // Buscar la columna de habilidades si existe
+    function obtenerHabilidades(registro) {
+        const clave = Object.keys(registro).find(k =>
+            k.toLowerCase().includes("habilidad")
+        );
+
+        return clave ? registro[clave] : "";
+    }
+
     // ========================================
-    // INFORMACIÓN DE LOS TITANES
+    // CONSULTAR TITANES EN SUPABASE
     // ========================================
 
-    const titanes = [
+    async function cargarTitanes() {
 
-        {
-            nombre: "Titán de Ataque",
-            imagen: "img/titanes/ataque.jpeg",
-            descripcion: "Uno de los nueve titanes, conocido por su búsqueda constante de libertad.",
-            habilidades: "Gran fuerza física, resistencia y capacidad de combate. También puede acceder a recuerdos de futuros portadores.",
-            portadores: "Eren Kruger, Grisha Yeager y Eren Yeager.",
-            categoria: "Los nueve titanes"
-        },
+        contenedor.innerHTML = `
+            <div class="archivo-titanes text-center">
+                <h2>CONSULTANDO ARCHIVOS...</h2>
+                <p>Conectando con la base de datos.</p>
+            </div>
+        `;
 
-        {
-            nombre: "Titán Colosal",
-            imagen: "img/titanes/colosal.jpeg",
-            descripcion: "El titán más destacado por su enorme tamaño y su gran poder destructivo.",
-            habilidades: "Puede liberar grandes cantidades de vapor y generar una explosión al transformarse.",
-            portadores: "Bertholdt Hoover y Armin Arlert.",
-            categoria: "Los nueve titanes"
-        },
+        try {
 
-        {
-            nombre: "Titán Hembra",
-            imagen: "img/titanes/hembra.jpeg",
-            descripcion: "Un titán reconocido por su velocidad, agilidad y capacidad de adaptación.",
-            habilidades: "Puede endurecer partes de su cuerpo y atraer titanes puros mediante su grito.",
-            portadores: "Annie Leonhart.",
-            categoria: "Los nueve titanes"
-        },
+            const { data, error } = await supabaseClient
+                .from("titanes")
+                .select("*")
+                .order("id", { ascending: true });
 
-        {
-            nombre: "Titán Acorazado",
-            imagen: "img/titanes/acorazado.jpeg",
-            descripcion: "Un titán protegido por placas de endurecimiento que cubren gran parte de su cuerpo.",
-            habilidades: "Posee una gran resistencia y puede utilizar su fuerza para atravesar estructuras.",
-            portadores: "Reiner Braun.",
-            categoria: "Los nueve titanes"
-        },
+            if (error) throw error;
 
-        {
-            nombre: "Titán Bestia",
-            imagen: "img/titanes/bestia.jpeg",
-            descripcion: "Un titán cuya apariencia puede presentar características de diferentes animales.",
-            habilidades: "Sus capacidades dependen de su portador. Zeke destaca por su habilidad para lanzar objetos con gran precisión.",
-            portadores: "Tom Ksaver y Zeke Yeager.",
-            categoria: "Los nueve titanes"
-        },
+            if (!data || data.length === 0) {
+                contenedor.innerHTML = `
+                    <div class="archivo-titanes text-center">
+                        <h2>ARCHIVO VACÍO</h2>
+                        <p>No se encontraron titanes en Supabase.</p>
+                    </div>
+                `;
+                return;
+            }
 
-        {
-            nombre: "Titán Mandíbula",
-            imagen: "img/titanes/mandibula.jpeg",
-            descripcion: "Un titán pequeño en comparación con otros, pero extremadamente rápido y ágil.",
-            habilidades: "Posee mandíbulas y garras con una gran capacidad de trituración.",
-            portadores: "Marcel Galliard, Ymir, Porco Galliard y Falco Grice.",
-            categoria: "Los nueve titanes"
-        },
+            titanes = data;
 
-        {
-            nombre: "Titán Carguero",
-            imagen: "img/titanes/carguero.jpeg",
-            descripcion: "Un titán especializado en resistencia y transporte.",
-            habilidades: "Puede permanecer transformado durante largos periodos y transportar equipamiento.",
-            portadores: "Pieck Finger.",
-            categoria: "Los nueve titanes"
-        },
+            mostrarTitanes();
 
-        {
-            nombre: "Titán Martillo de Guerra",
-            imagen: "img/titanes/martillo.jpeg",
-            descripcion: "Un titán conocido por su capacidad de crear estructuras y armas mediante el endurecimiento.",
-            habilidades: "Puede fabricar armas y controlar su cuerpo titán mediante un vínculo especial.",
-            portadores: "Lara Tybur y Eren Yeager.",
-            categoria: "Los nueve titanes"
-        },
+        } catch (error) {
 
-        {
-            nombre: "Titán Fundador",
-            imagen: "img/titanes/fundador.jpeg",
-            descripcion: "Uno de los poderes más importantes, relacionado con el origen y control de los titanes.",
-            habilidades: "Puede controlar titanes y alterar los recuerdos de los Sujetos de Ymir bajo determinadas condiciones.",
-            portadores: "Ymir Fritz, Karl Fritz, Uri Reiss, Frieda Reiss, Grisha Yeager y Eren Yeager.",
-            categoria: "Los nueve titanes"
-        },
+            console.error("Error al consultar los titanes:", error);
 
-        {
-            nombre: "Forma original de Ymir Fritz",
-            imagen: "img/titanes/ymir.jpeg",
-            descripcion: "La forma ancestral del poder titánico. Ymir Fritz fue la primera persona en obtener este poder.",
-            habilidades: "Su poder dio origen a los nueve titanes y a la capacidad de transformación de los Sujetos de Ymir.",
-            portadores: "Ymir Fritz, la primera portadora del poder de los titanes.",
-            categoria: "Archivo especial"
+            contenedor.innerHTML = `
+                <div class="archivo-titanes text-center">
+                    <h2>ERROR AL ABRIR EL ARCHIVO</h2>
+                    <p>No fue posible recuperar los registros de Supabase.</p>
+                    <p>${escaparHTML(error.message)}</p>
+                    <button class="btn-archivo-titanes" id="reintentarTitanes">
+                        VOLVER A INTENTAR
+                    </button>
+                </div>
+            `;
         }
-
-    ];
+    }
 
     // ========================================
-    // MOSTRAR TARJETAS
+    // MOSTRAR LAS TARJETAS
     // ========================================
 
     function mostrarTitanes() {
 
         contenedor.innerHTML = `
-
             <div class="archivo-titanes">
 
                 <div class="encabezado-titanes">
@@ -125,100 +119,109 @@ document.addEventListener("DOMContentLoaded", () => {
                     <h2>LOS NUEVE TITANES</h2>
 
                     <p>
-                        Diez expedientes que revelan el origen,
-                        las habilidades y los portadores del poder titánico.
+                        Consulta los registros, características
+                        e historia de cada uno de los titanes.
                     </p>
 
                     <div class="linea-titanes"></div>
+
+                    <p>${titanes.length} REGISTROS ENCONTRADOS</p>
 
                 </div>
 
                 <div class="row g-4">
 
-                    ${titanes.map((titan, indice) => `
+                    ${titanes.map(titan => {
 
-                        <div class="col-12 col-sm-6 col-lg-4">
+                        const id = obtenerCampo(titan, "id");
+                        const nombre = obtenerCampo(titan, "Nombre");
+                        const imagen = obtenerCampo(titan, "Imagen");
+                        const descripcion = obtenerCampo(titan, "Descripción");
 
-                            <article class="tarjeta-titan">
+                        return `
+                            <div class="col-12 col-sm-6 col-lg-4">
 
-                                <div class="imagen-titan">
+                                <article class="tarjeta-titan">
 
-                                    <img
-                                        src="${titan.imagen}"
-                                        alt="${titan.nombre}"
-                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                    >
+                                    <div class="imagen-titan">
 
-                                    <div class="imagen-no-disponible">
-                                        <i class="bi bi-image"></i>
-                                        <span>IMAGEN NO DISPONIBLE</span>
+                                        <img
+                                            src="${escaparHTML(imagen)}"
+                                            alt="${escaparHTML(nombre)}"
+                                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                        >
+
+                                        <div class="imagen-no-disponible">
+                                            <i class="bi bi-image"></i>
+                                            <span>IMAGEN NO DISPONIBLE</span>
+                                        </div>
+
+                                        <span class="numero-titan">
+                                            ARCHIVO N.º ${escaparHTML(id)}
+                                        </span>
+
                                     </div>
 
-                                    <span class="numero-titan">
-                                        ARCHIVO 0${indice + 1}
-                                    </span>
+                                    <div class="informacion-titan">
 
-                                </div>
+                                        <span class="categoria-titan">
+                                            REGISTRO TITÁNICO
+                                        </span>
 
-                                <div class="informacion-titan">
+                                        <h3>${escaparHTML(nombre)}</h3>
 
-                                    <span class="categoria-titan">
-                                        ${titan.categoria}
-                                    </span>
+                                        <p>
+                                            ${escaparHTML(
+                                                descripcion || "Información pendiente de completar."
+                                            )}
+                                        </p>
 
-                                    <h3>${titan.nombre}</h3>
+                                        <button
+                                            class="btn-expediente-titan"
+                                            data-titan="${escaparHTML(id)}"
+                                        >
+                                            CONSULTAR EXPEDIENTE
+                                            <i class="bi bi-arrow-right"></i>
+                                        </button>
 
-                                    <p>${titan.descripcion}</p>
+                                    </div>
 
-                                    <button
-                                        class="btn-expediente-titan"
-                                        data-titan="${indice}">
+                                </article>
 
-                                        CONSULTAR EXPEDIENTE
-                                        <i class="bi bi-arrow-right"></i>
-
-                                    </button>
-
-                                </div>
-
-                            </article>
-
-                        </div>
-
-                    `).join("")}
-
-                </div>
-
-                <div class="archivo-ymir">
-
-                    <span>REGISTRO HISTÓRICO ESPECIAL</span>
-
-                    <p>
-                        El origen de todos los poderes se encuentra
-                        en la primera portadora.
-                    </p>
+                            </div>
+                        `;
+                    }).join("")}
 
                 </div>
 
             </div>
 
             <div id="modalTitan"></div>
-
         `;
     }
 
     // ========================================
-    // MOSTRAR EXPEDIENTE
+    // ABRIR EL EXPEDIENTE POR SU ID REAL
     // ========================================
 
-    function abrirExpediente(indice) {
+    function abrirExpediente(id) {
 
-        const titan = titanes[indice];
+        const titan = titanes.find(registro =>
+            String(obtenerCampo(registro, "id")) === String(id)
+        );
+
+        if (!titan) return;
+
+        const nombre = obtenerCampo(titan, "Nombre");
+        const imagen = obtenerCampo(titan, "Imagen");
+        const descripcion = obtenerCampo(titan, "Descripción");
+        const caracteristicas = obtenerCampo(titan, "Características");
+        const habilidades = obtenerHabilidades(titan);
+        const historia = obtenerCampo(titan, "Historia");
 
         const modal = document.getElementById("modalTitan");
 
         modal.innerHTML = `
-
             <div class="fondo-modal-titan">
 
                 <div class="contenido-modal-titan">
@@ -226,17 +229,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     <button
                         class="cerrar-modal-titan"
                         id="cerrarModalTitan"
-                        aria-label="Cerrar expediente">
-
+                        aria-label="Cerrar expediente"
+                    >
                         <i class="bi bi-x-lg"></i>
-
                     </button>
 
                     <div class="modal-imagen-titan">
 
                         <img
-                            src="${titan.imagen}"
-                            alt="${titan.nombre}"
+                            src="${escaparHTML(imagen)}"
+                            alt="${escaparHTML(nombre)}"
                         >
 
                     </div>
@@ -244,24 +246,26 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="modal-informacion-titan">
 
                         <span class="etiqueta-titanes">
-                            ${titan.categoria}
+                            EXPEDIENTE N.º ${escaparHTML(id)}
                         </span>
 
-                        <h2>${titan.nombre}</h2>
+                        <h2>${escaparHTML(nombre)}</h2>
 
                         <div class="linea-titanes"></div>
 
                         <h3>DESCRIPCIÓN</h3>
+                        <p>${escaparHTML(descripcion || "Sin descripción registrada.")}</p>
 
-                        <p>${titan.descripcion}</p>
+                        <h3>CARACTERÍSTICAS</h3>
+                        <p>${escaparHTML(caracteristicas || "Sin características registradas.")}</p>
 
-                        <h3>HABILIDADES</h3>
+                        ${habilidades ? `
+                            <h3>HABILIDADES</h3>
+                            <p>${escaparHTML(habilidades)}</p>
+                        ` : ""}
 
-                        <p>${titan.habilidades}</p>
-
-                        <h3>PORTADORES CONOCIDOS</h3>
-
-                        <p>${titan.portadores}</p>
+                        <h3>HISTORIA</h3>
+                        <p>${escaparHTML(historia || "Historia pendiente de completar.")}</p>
 
                         <span class="estado-expediente">
                             <i class="bi bi-shield-check"></i>
@@ -273,48 +277,44 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
 
             </div>
-
         `;
-
     }
 
     // ========================================
-    // DETECTAR CLICS
+    // DETECTAR LOS CLICS
     // ========================================
 
-    contenedor.addEventListener("click", (evento) => {
+    contenedor.addEventListener("click", evento => {
 
-        // Abrir archivo de titanes
+        // Abrir el archivo
         if (evento.target.closest("#abrirArchivoTitanes")) {
-
-            mostrarTitanes();
+            cargarTitanes();
             return;
-
         }
 
-        // Abrir expediente
+        // Reintentar consulta
+        if (evento.target.closest("#reintentarTitanes")) {
+            cargarTitanes();
+            return;
+        }
+
+        // Abrir expediente usando el ID de Supabase
         const botonExpediente = evento.target.closest("[data-titan]");
 
         if (botonExpediente) {
-
-            abrirExpediente(Number(botonExpediente.dataset.titan));
+            abrirExpediente(botonExpediente.dataset.titan);
             return;
-
         }
 
         // Cerrar expediente
         if (evento.target.closest("#cerrarModalTitan")) {
-
             document.getElementById("modalTitan").innerHTML = "";
             return;
-
         }
 
         // Cerrar al pulsar fuera del expediente
         if (evento.target.classList.contains("fondo-modal-titan")) {
-
             document.getElementById("modalTitan").innerHTML = "";
-
         }
 
     });
